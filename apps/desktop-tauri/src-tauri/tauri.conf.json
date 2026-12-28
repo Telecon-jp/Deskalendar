@@ -1,0 +1,36 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Deskalendar",
+  "version": "0.1.0",
+  "identifier": "org.deskalendar.app",
+  "build": {
+    "beforeDevCommand": "pnpm --filter @deskalendar/web dev",
+    "devUrl": "http://localhost:5178",
+    "beforeBuildCommand": "pnpm --filter @deskalendar/web build",
+    "frontendDist": "../../web/dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Deskalendar",
+        "width": 820,
+        "height": 560,
+        "minWidth": 420,
+        "minHeight": 340,
+        "resizable": true,
+        "decorations": false,
+        "transparent": true,
+        "skipTaskbar": true,
+        "shadow": false
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "name": "@deskalendar/desktop-tauri",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "tauri": "tauri",
+    "build": "echo \"Tauri native binary requires Rust/MSVC: run pnpm tauri:build\"",
+    "typecheck": "echo \"skip ts check for rust shell\"",
+    "test": "echo \"skip vitest for rust shell\""
+  }
+}

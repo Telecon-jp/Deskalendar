@@ -1,0 +1,13 @@
+node_modules/
+dist/
+build/
+.vite/
+.turbo/
+*.local
+.env
+.env.*
+!.env.example
+apps/desktop-tauri/src-tauri/target/
+coverage/
+.DS_Store
+Thumbs.db
