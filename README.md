@@ -1,4 +1,5 @@
 # Deskalendar
+<<<<<<< HEAD
 
 > **开源 · Local-First · 跨端多生态聚合与双向回写桌面日历**
 
@@ -42,3 +43,6 @@ pnpm tauri:build
 ```
 
 详见架构与生态扩展文档：[docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)。
+=======
+连接你的所有日程！全生态，极轻量的日程专家，可连接Google calendar，飞书等各大厂商的日程管理服务进行本地汇总，实时更新并同步修改，持续更新中~
+>>>>>>> 33498e1cc8d039a8368a5af630d4e4c8674db6c6
