@@ -29,7 +29,7 @@ describe('模型中立 AI 抽取器', () => {
     const drafts = await extractDraftsWithAi(
       '后天下午三点和老王讨论开源架构',
       config,
-      { availableCalendars: [{ id: 'cal_work', name: '工作', providerId: 'google' }] },
+      { availableCalendars: [{ id: 'cal_work', name: '工作', providerId: 'caldav' }] },
       mockFetch as unknown as typeof fetch,
     );
 

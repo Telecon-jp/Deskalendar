@@ -8,7 +8,7 @@ import {
   type LocalEventOverlay,
   type UnifiedEvent,
 } from '@deskalendar/core';
-import { Trash2, X, AlertTriangle, ExternalLink, Lock } from 'lucide-react';
+import { Trash2, X, AlertTriangle, Lock } from 'lucide-react';
 
 interface EventInspectorModalProps {
   event: UnifiedEvent | null;
@@ -38,9 +38,6 @@ export const EventInspectorModal: React.FC<EventInspectorModalProps> = ({
   const [endTime, setEndTime] = useState(event.isAllDay ? '10:00' : formatTimeShort(event.endAt));
   const [location, setLocation] = useState(event.location ?? '');
   const [description, setDescription] = useState(event.description ?? '');
-
-  const meetLink =
-    typeof event.providerMeta?.hangoutLink === 'string' ? event.providerMeta.hangoutLink : undefined;
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -221,18 +218,6 @@ export const EventInspectorModal: React.FC<EventInspectorModalProps> = ({
               className="w-full rounded-lg bg-white/5 border border-white/10 px-2.5 py-1.5 text-xs"
             />
           </div>
-
-          {meetLink && (
-            <a
-              href={meetLink}
-              target="_blank"
-              rel="noreferrer"
-              className="text-xs text-sky-400 hover:underline inline-flex items-center gap-1"
-            >
-              <ExternalLink className="w-3.5 h-3.5" />
-              保留的原厂会议链接：{meetLink}
-            </a>
-          )}
 
           <div className="flex items-center justify-between pt-2 border-t border-white/10">
             {!readOnly ? (

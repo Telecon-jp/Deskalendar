@@ -164,17 +164,6 @@ export class SyncEngine {
     await this.persist();
   }
 
-  async updateAccountConfig(
-    accountId: string,
-    configPatch: Record<string, string>,
-  ): Promise<void> {
-    const account = this.state.accounts.find((a) => a.id === accountId);
-    if (!account) return;
-    account.config = { ...account.config, ...configPatch };
-    account.lastError = undefined;
-    await this.persist();
-  }
-
   async removeAccount(accountId: string): Promise<void> {
     this.state.accounts = this.state.accounts.filter((a) => a.id !== accountId);
     this.state.calendars = this.state.calendars.filter((c) => c.accountId !== accountId);

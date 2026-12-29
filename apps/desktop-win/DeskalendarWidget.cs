@@ -10,7 +10,6 @@ using System.Net;
 using System.Net.Sockets;
 using System.Runtime.InteropServices;
 using System.Text;
-using System.Text.RegularExpressions;
 using System.Threading;
 using System.Windows.Forms;
 
@@ -396,31 +395,6 @@ namespace DeskalendarDesktop
 
                         string method = reqParts[0].ToUpperInvariant();
                         string rawTarget = reqParts[1];
-                        int contentLength = 0;
-                        for (int i = 1; i < lines.Length; i++)
-                        {
-                            if (lines[i].StartsWith("Content-Length:", StringComparison.OrdinalIgnoreCase))
-                            {
-                                int.TryParse(lines[i].Substring(15).Trim(), out contentLength);
-                            }
-                        }
-
-                        int bodyStart = sepIdx + 4;
-                        byte[] bodyBytes = new byte[0];
-                        if (contentLength > 0 && contentLength < 1024 * 1024)
-                        {
-                            bodyBytes = new byte[contentLength];
-                            int already = Math.Min(contentLength, headerBuf.Length - bodyStart);
-                            if (already > 0) Buffer.BlockCopy(headerBuf, bodyStart, bodyBytes, 0, already);
-                            int offset = already;
-                            while (offset < contentLength)
-                            {
-                                int read = stream.Read(bodyBytes, offset, contentLength - offset);
-                                if (read <= 0) break;
-                                offset += read;
-                            }
-                        }
-
                         int qIdx = rawTarget.IndexOf('?');
                         string urlPath = qIdx >= 0 ? rawTarget.Substring(0, qIdx) : rawTarget;
 
@@ -432,50 +406,9 @@ namespace DeskalendarDesktop
                             return;
                         }
 
-                        if (urlPath == "/oauth/callback")
+                        if (method != "GET" && method != "HEAD")
                         {
-                            const string callbackHtml =
-                                "<!doctype html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\"><title>Deskalendar Google 授权</title></head>" +
-                                "<body style=\"font-family:system-ui,sans-serif;background:#0f172a;color:#e2e8f0;display:flex;align-items:center;justify-content:center;height:100vh;margin:0\">" +
-                                "<div style=\"text-align:center\"><h3 style=\"margin:0 0 8px\">正在完成 Deskalendar Google 授权...</h3>" +
-                                "<p style=\"font-size:13px;color:#94a3b8;margin:0\">此窗口将自动关闭</p></div>" +
-                                "<script>const p=new URLSearchParams(location.search);if(window.opener){window.opener.postMessage({type:'deskalendar-oauth-callback',code:p.get('code'),state:p.get('state'),error:p.get('error')},location.origin);}setTimeout(()=>window.close(),350);</script></body></html>";
-                            WriteResponse(stream, 200, "OK", "text/html; charset=utf-8", Encoding.UTF8.GetBytes(callbackHtml));
-                            return;
-                        }
-
-                        if (method == "POST" && (urlPath == "/api/google/oauth/exchange" || urlPath == "/api/google/oauth/refresh"))
-                        {
-                            string reqJson = Encoding.UTF8.GetString(bodyBytes);
-                            string clientId = ExtractJsonString(reqJson, "clientId");
-                            string clientSecret = ExtractJsonString(reqJson, "clientSecret");
-                            string formBody;
-                            if (urlPath == "/api/google/oauth/exchange")
-                            {
-                                string code = ExtractJsonString(reqJson, "code");
-                                string redirectUri = ExtractJsonString(reqJson, "redirectUri");
-                                formBody = string.Format(
-                                    "client_id={0}&client_secret={1}&code={2}&redirect_uri={3}&grant_type=authorization_code",
-                                    Uri.EscapeDataString(clientId),
-                                    Uri.EscapeDataString(clientSecret),
-                                    Uri.EscapeDataString(code),
-                                    Uri.EscapeDataString(redirectUri)
-                                );
-                            }
-                            else
-                            {
-                                string refreshToken = ExtractJsonString(reqJson, "refreshToken");
-                                formBody = string.Format(
-                                    "client_id={0}&client_secret={1}&refresh_token={2}&grant_type=refresh_token",
-                                    Uri.EscapeDataString(clientId),
-                                    Uri.EscapeDataString(clientSecret),
-                                    Uri.EscapeDataString(refreshToken)
-                                );
-                            }
-
-                            int statusCode;
-                            string respJson = PostGoogleTokenEndpoint(formBody, out statusCode);
-                            WriteResponse(stream, statusCode, statusCode == 200 ? "OK" : "Error", "application/json; charset=utf-8", Encoding.UTF8.GetBytes(respJson));
+                            WriteResponse(stream, 405, "Method Not Allowed", "text/plain", new byte[0]);
                             return;
                         }
 
@@ -533,52 +466,6 @@ namespace DeskalendarDesktop
                     return i;
             }
             return -1;
-        }
-
-        private static string ExtractJsonString(string json, string key)
-        {
-            var match = Regex.Match(json, "\"" + Regex.Escape(key) + "\"\\s*:\\s*\"((?:\\\\.|[^\"\\\\])*)\"");
-            if (!match.Success) return string.Empty;
-            return Regex.Unescape(match.Groups[1].Value);
-        }
-
-        private static string PostGoogleTokenEndpoint(string formBody, out int statusCode)
-        {
-            ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072 | SecurityProtocolType.Tls12;
-            byte[] data = Encoding.UTF8.GetBytes(formBody);
-            var req = (HttpWebRequest)WebRequest.Create("https://oauth2.googleapis.com/token");
-            req.Method = "POST";
-            req.ContentType = "application/x-www-form-urlencoded";
-            req.ContentLength = data.Length;
-            req.Timeout = 15000;
-            using (var reqStream = req.GetRequestStream())
-            {
-                reqStream.Write(data, 0, data.Length);
-            }
-            try
-            {
-                using (var resp = (HttpWebResponse)req.GetResponse())
-                using (var reader = new StreamReader(resp.GetResponseStream(), Encoding.UTF8))
-                {
-                    statusCode = (int)resp.StatusCode;
-                    return reader.ReadToEnd();
-                }
-            }
-            catch (WebException wex)
-            {
-                var errResp = wex.Response as HttpWebResponse;
-                if (errResp != null)
-                {
-                    using (errResp)
-                    using (var reader = new StreamReader(errResp.GetResponseStream(), Encoding.UTF8))
-                    {
-                        statusCode = (int)errResp.StatusCode;
-                        return reader.ReadToEnd();
-                    }
-                }
-                statusCode = 502;
-                return "{\"error\":\"network_error\",\"error_description\":\"" + wex.Message.Replace("\"", "'") + "\"}";
-            }
         }
 
         private static void WriteResponse(NetworkStream stream, int code, string reason, string contentType, byte[] body)

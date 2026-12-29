@@ -1,5 +1,4 @@
 # Deskalendar
-<<<<<<< HEAD
 
 > **开源 · Local-First · 跨端多生态聚合与双向回写桌面日历**
 
@@ -13,7 +12,7 @@ Deskalendar 是一款轻量化桌面与移动端日历工具：它悬浮贴附�
   - **简洁模式（按天）**：只看“今天要干什么”，极低视觉噪音；跨天拖拽改期自动保留原始小时数。
   - **详细模式（按小时）**：精准小时时间轴，掌控时间块、冲突与空档。
 - **多生态聚合 & 无损双向回写**：
-  - 内置 `Local`（纯离线底座）、`ICS`（节假日/课表订阅）、`Google Calendar`（双向读写 + `syncToken` 增量 + PATCH 无损更新）、`CalDAV`（Apple iCloud / Nextcloud / 私有云）适配器。
+  - 内置 `Local`（纯离线底座）、`ICS`（节假日/课表订阅）、`CalDAV`（Apple iCloud / Nextcloud / 私有云）适配器。
   - 标准 `CalendarProvider` 插件契约，轻松扩展 Outlook、飞书、钉钉等厂商。
 - **零依赖极速录入 + 模型中立 AI（可选）**：
   - 无需任何 AI Key 即可通过手动表单或本地自然语言规则（如 `明天 15:00 看牙`）秒建日程；
@@ -43,6 +42,3 @@ pnpm tauri:build
 ```
 
 详见架构与生态扩展文档：[docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)。
-=======
-连接你的所有日程！全生态，极轻量的日程专家，可连接Google calendar，飞书等各大厂商的日程管理服务进行本地汇总，实时更新并同步修改，持续更新中~
->>>>>>> 33498e1cc8d039a8368a5af630d4e4c8674db6c6

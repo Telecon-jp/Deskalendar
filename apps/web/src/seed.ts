@@ -8,16 +8,14 @@ import {
 
 /**
  * 首次启动时的默认演示数据：
- * 直观体现“多厂商聚合（本地 / Google / CalDAV / 节假日只读 ICS）+ 简洁别名 + 双模式日程”
+ * 直观体现“多厂商聚合（本地 / CalDAV / 节假日只读 ICS）+ 简洁别名 + 双模式日程”
  */
 export function createInitialSeedState(now = new Date()): DeskalendarState {
   const today = toDateKey(now);
   const tomorrow = addDaysToKey(today, 1);
   const in2Days = addDaysToKey(today, 2);
   const in4Days = addDaysToKey(today, 4);
-  const in7Days = addDaysToKey(today, 7);
   const in12Days = addDaysToKey(today, 12);
-  const nextMonthDay = addDaysToKey(today, 22);
   const nextMonthDay2 = addDaysToKey(today, 28);
   const nowIso = now.toISOString();
 
@@ -30,15 +28,6 @@ export function createInitialSeedState(now = new Date()): DeskalendarState {
         displayName: '本机离线日历',
         enabled: true,
         config: {},
-        lastSyncedAt: nowIso,
-      },
-      {
-        id: 'acc_google_demo',
-        providerId: 'google',
-        displayName: 'Google Calendar (演示)',
-        email: 'demo@gmail.com',
-        enabled: true,
-        config: { mode: 'demo' },
         lastSyncedAt: nowIso,
       },
       {
@@ -72,16 +61,6 @@ export function createInitialSeedState(now = new Date()): DeskalendarState {
         isDefaultWrite: true,
       },
       {
-        id: 'cal_google_work',
-        accountId: 'acc_google_demo',
-        providerId: 'google',
-        externalId: 'primary',
-        name: 'Google 工作',
-        color: '#38bdf8',
-        visible: true,
-        readOnly: false,
-      },
-      {
         id: 'cal_caldav_life',
         accountId: 'acc_caldav_demo',
         providerId: 'caldav',
@@ -103,25 +82,6 @@ export function createInitialSeedState(now = new Date()): DeskalendarState {
       },
     ],
     events: [
-      {
-        id: 'evt_seed_1',
-        accountId: 'acc_google_demo',
-        calendarId: 'cal_google_work',
-        providerId: 'google',
-        externalId: 'g_demo_1',
-        title: 'Deskalendar 架构评审与多厂商适配器协议对齐会',
-        startAt: buildLocalIso(today, 10, 0),
-        endAt: buildLocalIso(today, 11, 30),
-        isAllDay: false,
-        location: 'Google Meet',
-        description: '确认 PATCH 局部无损回写与 ETag 冲突检测方案',
-        etag: '"demo-v1"',
-        status: 'confirmed',
-        updatedAt: nowIso,
-        localOverlay: { displayAlias: '架构评审' },
-        providerMeta: { hangoutLink: 'https://meet.google.com/demo-link' },
-        syncState: 'synced',
-      },
       {
         id: 'evt_seed_2',
         accountId: 'acc_caldav_demo',
@@ -153,23 +113,6 @@ export function createInitialSeedState(now = new Date()): DeskalendarState {
         status: 'confirmed',
         updatedAt: nowIso,
         localOverlay: { displayAlias: '写 README' },
-        providerMeta: {},
-        syncState: 'synced',
-      },
-      {
-        id: 'evt_seed_4',
-        accountId: 'acc_google_demo',
-        calendarId: 'cal_google_work',
-        providerId: 'google',
-        externalId: 'g_demo_4',
-        title: '与前端伙伴对一下双月视图交互细节',
-        startAt: buildLocalIso(tomorrow, 15, 0),
-        endAt: buildLocalIso(tomorrow, 16, 0),
-        isAllDay: false,
-        etag: '"demo-v4"',
-        status: 'confirmed',
-        updatedAt: nowIso,
-        localOverlay: { displayAlias: '双月交互评审' },
         providerMeta: {},
         syncState: 'synced',
       },
@@ -207,23 +150,6 @@ export function createInitialSeedState(now = new Date()): DeskalendarState {
         syncState: 'synced',
       },
       {
-        id: 'evt_seed_7',
-        accountId: 'acc_google_demo',
-        calendarId: 'cal_google_work',
-        providerId: 'google',
-        externalId: 'g_demo_7',
-        title: '发布 Deskalendar v0.1 开源版本',
-        startAt: in7Days,
-        endAt: in7Days,
-        isAllDay: true,
-        etag: '"demo-v7"',
-        status: 'confirmed',
-        updatedAt: nowIso,
-        localOverlay: { displayAlias: 'v0.1 开源发布' },
-        providerMeta: {},
-        syncState: 'synced',
-      },
-      {
         id: 'evt_seed_8',
         accountId: 'acc_local',
         calendarId: 'cal_local_main',
@@ -236,23 +162,6 @@ export function createInitialSeedState(now = new Date()): DeskalendarState {
         status: 'confirmed',
         updatedAt: nowIso,
         localOverlay: { displayAlias: 'Outlook 适配' },
-        providerMeta: {},
-        syncState: 'synced',
-      },
-      {
-        id: 'evt_seed_9',
-        accountId: 'acc_google_demo',
-        calendarId: 'cal_google_work',
-        providerId: 'google',
-        externalId: 'g_demo_9',
-        title: '下月版本规划与社区 Issue 梳理',
-        startAt: buildLocalIso(nextMonthDay, 11, 0),
-        endAt: buildLocalIso(nextMonthDay, 12, 0),
-        isAllDay: false,
-        etag: '"demo-v9"',
-        status: 'confirmed',
-        updatedAt: nowIso,
-        localOverlay: { displayAlias: '版本规划' },
         providerMeta: {},
         syncState: 'synced',
       },

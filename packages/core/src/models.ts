@@ -3,7 +3,7 @@ export type ViewRange = 'two-months' | 'month' | 'rolling-days' | 'year';
 export type DisplayMode = 'compact' | 'detailed';
 
 /** 开放字符串，确保任意第三方厂商适配器均可注册 */
-export type ProviderId = 'local' | 'google' | 'caldav' | 'ics' | (string & {});
+export type ProviderId = 'local' | 'caldav' | 'ics' | (string & {});
 
 export type SyncState = 'synced' | 'pending' | 'error' | 'conflict';
 
@@ -26,7 +26,7 @@ export interface CalendarAccount {
   enabled: boolean;
   /** 鉴权配置与连接参数（敏感凭据建议在原生端迁移至系统钥匙串） */
   config: Record<string, string>;
-  /** 厂商不透明增量同步游标，如 Google syncToken / Outlook deltaLink */
+  /** 厂商不透明增量同步游标，如 Outlook deltaLink */
   syncCursor?: string;
   lastSyncedAt?: string;
   lastError?: string;

@@ -61,18 +61,18 @@ describe('moveEventToDatePreservingTime (简洁模式跨天拖拽保留小时)',
 describe('SyncEngine (无损局部 PATCH 回写 + 冲突保护)', () => {
   it('创建、局部修改并成功双向回写，同时保护 localOverlay 不触发远端同步', async () => {
     const account: CalendarAccount = {
-      id: 'acc_google',
-      providerId: 'google',
-      displayName: 'Google 个人',
+      id: 'acc_mock',
+      providerId: 'mock',
+      displayName: 'Mock 个人',
       enabled: true,
       config: {},
     };
     const calendar: CalendarSource = {
       id: 'cal_g_primary',
-      accountId: 'acc_google',
-      providerId: 'google',
+      accountId: 'acc_mock',
+      providerId: 'mock',
       externalId: 'primary',
-      name: 'Google 主日历',
+      name: 'Mock 主日历',
       color: '#4285F4',
       visible: true,
       readOnly: false,
@@ -81,8 +81,8 @@ describe('SyncEngine (无损局部 PATCH 回写 + 冲突保护)', () => {
 
     const patchesReceived: EventPatch[] = [];
     const mockProvider: CalendarProviderContract = {
-      id: 'google',
-      name: 'Google Calendar',
+      id: 'mock',
+      name: 'Mock Calendar',
       capabilities: {
         canRead: true,
         canWrite: true,
@@ -100,11 +100,11 @@ describe('SyncEngine (无损局部 PATCH 回写 + 冲突保护)', () => {
         return { upserted: [], deletedExternalIds: [] };
       },
       async createEvent() {
-        return { externalId: 'g_evt_1', etag: '"v1"', providerMeta: { hangoutLink: 'https://meet.google.com/abc' } };
+        return { externalId: 'mock_evt_1', etag: '"v1"', providerMeta: { meetingUrl: 'https://meet.example.com/abc' } };
       },
       async patchEvent(_acc, _cal, _evt, patch) {
         patchesReceived.push(patch);
-        return { externalId: 'g_evt_1', etag: '"v2"' };
+        return { externalId: 'mock_evt_1', etag: '"v2"' };
       },
       async deleteEvent() {},
     };
@@ -121,8 +121,8 @@ describe('SyncEngine (无损局部 PATCH 回写 + 冲突保护)', () => {
 
     const flush1 = await engine.flushOutbox(() => mockProvider);
     expect(flush1.succeeded).toBe(1);
-    expect(engine.getState().events[0].externalId).toBe('g_evt_1');
-    expect(engine.getState().events[0].providerMeta.hangoutLink).toBe('https://meet.google.com/abc');
+    expect(engine.getState().events[0].externalId).toBe('mock_evt_1');
+    expect(engine.getState().events[0].providerMeta.meetingUrl).toBe('https://meet.example.com/abc');
 
     // 修改本地精简别名不应触发远端回写
     await engine.updateLocalOverlay(created.id, { displayAlias: '路线对齐' });
@@ -134,21 +134,21 @@ describe('SyncEngine (无损局部 PATCH 回写 + 冲突保护)', () => {
     expect(flush2.succeeded).toBe(1);
     expect(patchesReceived).toHaveLength(1);
     expect(Object.keys(patchesReceived[0]).sort()).toEqual(['endAt', 'startAt']);
-    expect(engine.getState().events[0].providerMeta.hangoutLink).toBe('https://meet.google.com/abc');
+    expect(engine.getState().events[0].providerMeta.meetingUrl).toBe('https://meet.example.com/abc');
   });
 
   it('遇到 ETag 冲突时安全暂停并保留云端快照等待用户二选一', async () => {
     const account: CalendarAccount = {
       id: 'acc_g',
-      providerId: 'google',
-      displayName: 'Google',
+      providerId: 'mock',
+      displayName: 'Mock',
       enabled: true,
       config: {},
     };
     const calendar: CalendarSource = {
       id: 'cal_g',
       accountId: 'acc_g',
-      providerId: 'google',
+      providerId: 'mock',
       externalId: 'primary',
       name: '主日历',
       color: '#4285F4',
@@ -164,7 +164,7 @@ describe('SyncEngine (无损局部 PATCH 回写 + 冲突保护)', () => {
           id: 'evt_1',
           accountId: 'acc_g',
           calendarId: 'cal_g',
-          providerId: 'google',
+          providerId: 'mock',
           externalId: 'g_1',
           title: '原标题',
           startAt: '2026-12-29',
@@ -182,8 +182,8 @@ describe('SyncEngine (无损局部 PATCH 回写 + 冲突保护)', () => {
 
     await engine.patchEvent('evt_1', { title: '桌面修改版' });
     const conflictProvider: CalendarProviderContract = {
-      id: 'google',
-      name: 'Google',
+      id: 'mock',
+      name: 'Mock',
       capabilities: {
         canRead: true,
         canWrite: true,
@@ -229,15 +229,15 @@ describe('SyncEngine (无损局部 PATCH 回写 + 冲突保护)', () => {
   it('pullAccount 后返回新的 events 与 calendars 数组引用，确保 React useMemo 立即重渲染', async () => {
     const account: CalendarAccount = {
       id: 'acc_g2',
-      providerId: 'google',
-      displayName: 'Google',
+      providerId: 'mock',
+      displayName: 'Mock',
       enabled: true,
       config: {},
     };
     const calendar: CalendarSource = {
       id: 'cal_g2',
       accountId: 'acc_g2',
-      providerId: 'google',
+      providerId: 'mock',
       externalId: 'primary',
       name: '主日历',
       color: '#4285f4',
@@ -249,8 +249,8 @@ describe('SyncEngine (无损局部 PATCH 回写 + 冲突保护)', () => {
     const prevCalsRef = engine.getState().calendars;
 
     const provider: CalendarProviderContract = {
-      id: 'google',
-      name: 'Google',
+      id: 'mock',
+      name: 'Mock',
       capabilities: {
         canRead: true,
         canWrite: true,
@@ -270,7 +270,7 @@ describe('SyncEngine (无损局部 PATCH 回写 + 冲突保护)', () => {
             {
               accountId: 'acc_g2',
               calendarId: 'cal_g2',
-              providerId: 'google',
+              providerId: 'mock',
               externalId: 'ext_1',
               title: '真实日程 1',
               startAt: '2026-12-28',

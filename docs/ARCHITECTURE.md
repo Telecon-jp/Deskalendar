@@ -20,7 +20,6 @@ deskalendar/
 │   │   ├── registry   # AdapterRegistry 插件注册中心
 │   │   ├── local      # LocalAdapter（纯离线底座）
 │   │   ├── ics        # IcsAdapter（标准 RFC 5545 .ics 订阅源只读解析）
-│   │   ├── google     # GoogleCalendarAdapter（Google API v3 双向同步 + syncToken + PATCH）
 │   │   ├── caldav     # CalDavAdapter（标准 CalDAV 协议：Apple iCloud / Nextcloud / 私有云）
 │   │   └── template   # 第三方厂商适配器开发脚手架（Outlook / 飞书 / 钉钉等）
 │   └── ai/            # 可选、模型中立的 AI 录入引擎（BYOK）
@@ -35,13 +34,13 @@ deskalendar/
 
 ## 2. 三层无损事件数据模型（UnifiedEvent）
 
-为了兼容全球主流日历厂商（Google / Apple / Outlook / 飞书 / 钉钉 / Nextcloud）且回写时不丢失任何原厂扩展字段，每个事件严格分为三层：
+为了兼容全球主流日历厂商（Apple / Outlook / 飞书 / 钉钉 / Nextcloud）且回写时不丢失任何原厂扩展字段，每个事件严格分为三层：
 
 | 层级 | 字段示例 | 职责与同步边界 |
 | :--- | :--- | :--- |
 | **1. 标准通用层（RFC 5545）** | `title`, `startAt`, `endAt`, `isAllDay`, `timezone`, `rrule`, `location`, `description`, `etag`, `status` | 跨所有厂商与 UI 视图的统一字段，参与双向同步 |
 | **2. 本软件增强层（Local Overlay）** | `displayAlias`（精简短标题）, `desktopHidden`, `localColorOverride`, `pinnedAttachments` | 仅存于本地（或个人 WebDAV 同步），**永不污染公司/团队原日历** |
-| **3. 厂商透传层（Provider Meta）** | `providerMeta`（如 Google `conferenceData`、Outlook `changeKey`、飞书会议室信息） | 同步拉取时原样保存，回写更新时仅执行 **PATCH 局部更新**，防止洗白原厂元数据 |
+| **3. 厂商透传层（Provider Meta）** | `providerMeta`（如 Outlook `changeKey`、飞书会议室信息） | 同步拉取时原样保存，回写更新时仅执行 **PATCH 局部更新**，防止洗白原厂元数据 |
 
 ---
 

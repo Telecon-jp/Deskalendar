@@ -1,6 +1,5 @@
 import type { CalendarProvider } from './interface';
 import { CalDavAdapter } from './caldav';
-import { GoogleCalendarAdapter } from './google';
 import { IcsSubscriptionAdapter } from './ics';
 import { LocalCalendarAdapter } from './local';
 
@@ -28,7 +27,6 @@ export class AdapterRegistry {
 export function createDefaultRegistry(customFetch?: typeof fetch): AdapterRegistry {
   return new AdapterRegistry()
     .register(new LocalCalendarAdapter())
-    .register(new GoogleCalendarAdapter(customFetch))
     .register(new CalDavAdapter(customFetch))
     .register(new IcsSubscriptionAdapter(customFetch));
 }

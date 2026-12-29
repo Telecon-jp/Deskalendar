@@ -2,11 +2,7 @@ import React, { useEffect, useState } from 'react';
 import type { CalendarAccount, CalendarSource, DesktopWidgetPreferences } from '@deskalendar/core';
 import type { CalendarProvider } from '@deskalendar/adapters';
 import { AI_PRESETS, type AiProviderConfig } from '@deskalendar/ai';
-import { X, Plus, RefreshCw, Check, Plug, Sparkles, Sliders, LogIn, Trash2, KeyRound } from 'lucide-react';
-import { requestGoogleCalendarToken } from '../googleOAuth';
-
-const SAVED_GOOGLE_CLIENT_ID_KEY = 'deskalendar_google_client_id';
-const SAVED_GOOGLE_CLIENT_SECRET_KEY = 'deskalendar_google_client_secret';
+import { X, Plus, RefreshCw, Check, Plug, Sparkles, Sliders, Trash2 } from 'lucide-react';
 
 interface SettingsDrawerProps {
   open: boolean;
@@ -20,7 +16,6 @@ interface SettingsDrawerProps {
   onClose: () => void;
   onAddAccount: (providerId: string, displayName: string, config: Record<string, string>) => Promise<void>;
   onRemoveAccount: (accountId: string) => Promise<void>;
-  onReauthGoogleAccount: (account: CalendarAccount) => Promise<void>;
   onClearDemo: () => Promise<void>;
   onToggleCalendar: (calendarId: string) => Promise<void>;
   onSetDefaultCalendar: (calendarId: string) => Promise<void>;
@@ -41,7 +36,6 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
   onClose,
   onAddAccount,
   onRemoveAccount,
-  onReauthGoogleAccount,
   onClearDemo,
   onToggleCalendar,
   onSetDefaultCalendar,
@@ -50,20 +44,9 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
   onUpdateAiConfig,
 }) => {
   const [tab, setTab] = useState<'providers' | 'ai' | 'appearance'>(initialTab);
-  const [selectedProviderId, setSelectedProviderId] = useState<string>('google');
+  const [selectedProviderId, setSelectedProviderId] = useState<string>('caldav');
   const [displayName, setDisplayName] = useState('');
-  const [fieldValues, setFieldValues] = useState<Record<string, string>>(() => {
-    const initial: Record<string, string> = {};
-    try {
-      const savedId = localStorage.getItem(SAVED_GOOGLE_CLIENT_ID_KEY);
-      const savedSecret = localStorage.getItem(SAVED_GOOGLE_CLIENT_SECRET_KEY);
-      if (savedId) initial.clientId = savedId;
-      if (savedSecret) initial.clientSecret = savedSecret;
-    } catch {
-      // ignore
-    }
-    return initial;
-  });
+  const [fieldValues, setFieldValues] = useState<Record<string, string>>({});
   const [connectError, setConnectError] = useState<string | null>(null);
   const [connecting, setConnecting] = useState(false);
 
@@ -81,67 +64,13 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
     setConnecting(true);
     setConnectError(null);
     try {
-      if (activeProvider.id === 'google') {
-        try {
-          if (fieldValues.clientId) {
-            localStorage.setItem(SAVED_GOOGLE_CLIENT_ID_KEY, fieldValues.clientId.trim());
-          }
-          if (fieldValues.clientSecret) {
-            localStorage.setItem(SAVED_GOOGLE_CLIENT_SECRET_KEY, fieldValues.clientSecret.trim());
-          }
-        } catch {
-          // ignore
-        }
-      }
       await onAddAccount(
         activeProvider.id,
         displayName.trim() || activeProvider.meta.name,
         fieldValues,
       );
       setDisplayName('');
-      setFieldValues((prev): Record<string, string> => {
-        const next: Record<string, string> = {};
-        if (prev.clientId) next.clientId = prev.clientId;
-        if (prev.clientSecret) next.clientSecret = prev.clientSecret;
-        return next;
-      });
-    } catch (err) {
-      setConnectError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setConnecting(false);
-    }
-  };
-
-  const handleGoogleOneClickOAuth = async () => {
-    const clientId = (fieldValues.clientId ?? '').trim();
-    const clientSecret = (fieldValues.clientSecret ?? '').trim();
-    setConnecting(true);
-    setConnectError(null);
-    try {
-      const bundle = await requestGoogleCalendarToken(clientId, clientSecret);
-      try {
-        localStorage.setItem(SAVED_GOOGLE_CLIENT_ID_KEY, clientId);
-        if (clientSecret) {
-          localStorage.setItem(SAVED_GOOGLE_CLIENT_SECRET_KEY, clientSecret);
-        }
-      } catch {
-        // ignore
-      }
-      const nextConfig: Record<string, string> = {
-        clientId,
-        accessToken: bundle.accessToken,
-        tokenExpiresAt: bundle.expiresAt,
-      };
-      if (clientSecret) nextConfig.clientSecret = clientSecret;
-      if (bundle.refreshToken) nextConfig.refreshToken = bundle.refreshToken;
-
-      await onAddAccount('google', displayName.trim() || '我的 Google 日历', nextConfig);
-      setDisplayName('');
-      setFieldValues(() => {
-        const next: Record<string, string> = { clientId };
-        if (clientSecret) next.clientSecret = clientSecret;
-        return next;
-      });
+      setFieldValues({});
     } catch (err) {
       setConnectError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -244,7 +173,7 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
                 ))}
               </div>
 
-              {/* 已绑定账户管理（支持一键续期 / 移除演示账户） */}
+              {/* 已绑定账户管理 */}
               <div className="border-t border-white/10 pt-3">
                 <div className="flex items-center justify-between mb-1.5">
                   <span className="text-xs font-semibold text-slate-300">
@@ -276,16 +205,6 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
                         )}
                       </div>
                       <div className="flex items-center gap-1 shrink-0 ml-2">
-                        {acc.providerId === 'google' && acc.config.clientId && (
-                          <button
-                            type="button"
-                            onClick={() => void onReauthGoogleAccount(acc)}
-                            title="一键重新弹窗授权刷新 Token"
-                            className="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 hover:bg-sky-500/30 text-[10px] inline-flex items-center gap-1"
-                          >
-                            <KeyRound className="w-3 h-3" /> 续期
-                          </button>
-                        )}
                         {acc.providerId !== 'local' && (
                           <button
                             type="button"
@@ -314,13 +233,7 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
                       type="button"
                       onClick={() => {
                         setSelectedProviderId(p.id);
-                        setFieldValues((prev): Record<string, string> => {
-                          if (p.id !== 'google') return {};
-                          const next: Record<string, string> = {};
-                          if (prev.clientId) next.clientId = prev.clientId;
-                          if (prev.clientSecret) next.clientSecret = prev.clientSecret;
-                          return next;
-                        });
+                        setFieldValues({});
                         setConnectError(null);
                       }}
                       className={`text-left p-2 rounded-lg border text-xs transition-all ${
@@ -375,33 +288,13 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
                     ))}
                     {connectError && <p className="text-xs text-rose-400 leading-relaxed">{connectError}</p>}
 
-                    {activeProvider.id === 'google' && (
-                      <button
-                        type="button"
-                        disabled={connecting}
-                        onClick={() => void handleGoogleOneClickOAuth()}
-                        className="mt-1 px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white text-xs font-medium inline-flex items-center justify-center gap-1.5 shadow-sm"
-                      >
-                        <LogIn className="w-3.5 h-3.5" />
-                        {connecting ? '正在等待 Google 弹窗授权...' : '一键通过 Google 账号登录并同步'}
-                      </button>
-                    )}
-
                     <button
                       type="submit"
                       disabled={connecting}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1 ${
-                        activeProvider.id === 'google'
-                          ? 'bg-white/10 hover:bg-white/15 text-slate-200'
-                          : 'mt-1 bg-sky-500 hover:bg-sky-400 text-white'
-                      }`}
+                      className="mt-1 px-3 py-1.5 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1 bg-sky-500 hover:bg-sky-400 text-white"
                     >
                       <Plus className="w-3.5 h-3.5" />
-                      {connecting
-                        ? '连接并拉取中...'
-                        : activeProvider.id === 'google'
-                          ? '使用上方手动 Access Token 绑定'
-                          : `绑定 ${activeProvider.meta.name}`}
+                      {connecting ? '连接并拉取中...' : `绑定 ${activeProvider.meta.name}`}
                     </button>
                   </form>
                 )}

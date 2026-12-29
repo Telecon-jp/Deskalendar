@@ -43,7 +43,6 @@ import {
   setDesktopPinMode,
   startNativeWindowDrag,
 } from './nativeBridge';
-import { refreshGoogleAccessToken, requestGoogleCalendarToken } from './googleOAuth';
 import { createInitialSeedState } from './seed';
 
 const AI_CONFIG_KEY = 'deskalendar_ai_config_v1';
@@ -111,7 +110,7 @@ export function App() {
     const unsub = engine.subscribe((next) => setState({ ...next }));
     void engine.hydrate(() => createInitialSeedState()).then((loaded) => {
       setHydrated(true);
-      // 启动时若已绑定真实线上账户，自动静默续期并同步最新日程
+      // 启动时若已绑定真实线上账户，自动同步最新日程
       const hasReal = loaded.accounts.some(
         (a) => a.enabled && a.providerId !== 'local' && a.config.mode !== 'demo',
       );
@@ -191,36 +190,12 @@ export function App() {
   const prefs = state.preferences;
   const isLightTheme = prefs.theme === 'frosted-light';
 
-  /** 检查并静默刷新所有临期/过期的 Google Token（有 refreshToken 时永久免重登） */
-  const ensureFreshGoogleTokens = async () => {
-    const engine = engineRef.current!;
-    const nowMs = Date.now();
-    for (const acc of engine.getState().accounts) {
-      if (acc.providerId !== 'google' || acc.config.mode === 'demo') continue;
-      const { clientId, clientSecret, refreshToken, tokenExpiresAt } = acc.config;
-      if (!clientId || !clientSecret || !refreshToken) continue;
-
-      const expMs = tokenExpiresAt ? Date.parse(tokenExpiresAt) : 0;
-      // 距离过期不足 5 分钟或已过期时自动静默刷新
-      if (!expMs || nowMs >= expMs - 5 * 60_000) {
-        const refreshed = await refreshGoogleAccessToken(clientId, clientSecret, refreshToken);
-        await engine.updateAccountConfig(acc.id, {
-          accessToken: refreshed.accessToken,
-          refreshToken: refreshed.refreshToken ?? refreshToken,
-          tokenExpiresAt: refreshed.expiresAt,
-        });
-      }
-    }
-  };
-
   /** 执行双向回写队列与远端拉取（演示账户自动模拟回写成功，真实账户走真实 HTTP API） */
   const runSync = async (silent = false) => {
     const engine = engineRef.current!;
     const registry = registryRef.current;
     setSyncing(true);
     try {
-      await ensureFreshGoogleTokens();
-
       const report = await engine.flushOutbox((providerId) => {
         const real = registry.get(providerId);
         if (!real) return undefined;
@@ -265,7 +240,7 @@ export function App() {
             `双向同步完成：回写 ${report.succeeded} 条，新增 ${pulledAdded} 条、更新 ${pulledUpdated} 条`,
           );
         } else if (realAccountCount === 0) {
-          showToast('当前仅含演示/本地账户，请在右上角设置 → 日历生态中绑定真实 Google 日历');
+          showToast('当前仅含演示/本地账户，请在右上角设置 → 日历生态中接入 CalDAV 或 ICS 日历');
         } else {
           showToast(`已检查 ${realAccountCount} 个线上账户，所有日程均已最新`);
         }
@@ -359,37 +334,6 @@ export function App() {
   const handleRemoveAccount = async (accountId: string) => {
     await engineRef.current!.removeAccount(accountId);
     showToast('已移除该账户及其日历');
-  };
-
-  const handleReauthGoogleAccount = async (account: DeskalendarState['accounts'][number]) => {
-    try {
-      const { clientId, clientSecret, refreshToken } = account.config;
-      if (!clientId) {
-        showToast('该账户未保存 Client ID，请重新绑定');
-        return;
-      }
-      // 若已有 refreshToken + clientSecret，优先零弹窗静默续期
-      const bundle =
-        clientSecret && refreshToken
-          ? await refreshGoogleAccessToken(clientId, clientSecret, refreshToken)
-          : await requestGoogleCalendarToken(clientId, clientSecret);
-
-      const patch: Record<string, string> = {
-        accessToken: bundle.accessToken,
-        tokenExpiresAt: bundle.expiresAt,
-      };
-      if (bundle.refreshToken) patch.refreshToken = bundle.refreshToken;
-
-      await engineRef.current!.updateAccountConfig(account.id, patch);
-      showToast(
-        bundle.refreshToken
-          ? 'Google 长期授权已自动续期，正在同步最新日程...'
-          : 'Google 授权已续期，正在同步最新日程...',
-      );
-      void runSync();
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : String(err));
-    }
   };
 
   const handleUpdateAiConfig = (next: AiProviderConfig) => {
@@ -852,7 +796,6 @@ export function App() {
         onClose={() => setSettingsOpen(false)}
         onAddAccount={handleAddAccount}
         onRemoveAccount={handleRemoveAccount}
-        onReauthGoogleAccount={handleReauthGoogleAccount}
         onClearDemo={handleClearDemo}
         onToggleCalendar={(id) => engineRef.current!.toggleCalendarVisibility(id)}
         onSetDefaultCalendar={(id) => engineRef.current!.setDefaultWriteCalendar(id)}
